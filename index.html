@@ -1,1 +1,287 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHREE-X DIAG</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;padding:15px;
+  background:#eef2f6;color:#172033;
+  font-family:Arial,sans-serif;
+}
+header{
+  background:#005bb5;color:white;
+  padding:18px;border-radius:12px;
+  text-align:center;
+}
+header h2{margin:0}
+.card{
+  background:white;padding:16px;
+  margin-top:15px;border-radius:12px;
+  box-shadow:0 2px 8px #0001;
+}
+button{
+  width:100%;padding:14px;
+  margin-top:10px;border:0;
+  border-radius:8px;font-size:15px;
+  font-weight:bold;cursor:pointer;
+}
+.connect{background:#0878dc;color:white}
+.disconnect{background:#dc3545;color:white}
+.action{background:#e7edf5;color:#172033}
+input{
+  width:100%;padding:13px;
+  border:1px solid #bbb;border-radius:8px;
+  margin-top:10px;font-size:15px;
+}
+#status{font-weight:bold;color:#d97706}
+#console{
+  height:240px;overflow:auto;
+  background:#101820;color:#4ade80;
+  padding:12px;border-radius:8px;
+  font:12px monospace;white-space:pre-wrap;
+}
+.small{font-size:12px;color:#64748b}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>⚡ SHREE-X DIAG</h2>
+<p>SHREE AUTO | EV Diagnostic Tool</p>
+</header>
+
+<div class="card">
+<h3>Bluetooth Connection</h3>
+<p>Status: <span id="status">Disconnected</span></p>
+<p id="deviceName" class="small">No ESP32 connected</p>
+
+<button class="connect" onclick="connectBLE()">
+🔵 CONNECT BLUETOOTH
+</button>
+
+<button class="disconnect" onclick="disconnectBLE()">
+DISCONNECT
+</button>
+</div>
+
+<div class="card">
+<h3>CAN Diagnostic</h3>
+
+<button class="action" onclick="sendCommand('PING')">
+TEST CONNECTION
+</button>
+
+<button class="action" onclick="sendCommand('READ_VIN')">
+READ VIN
+</button>
+
+<button class="action" onclick="sendCommand('READ_DTC')">
+SCAN ERROR CODES
+</button>
+
+<button class="action" onclick="sendCommand('READ_LIVE')">
+READ LIVE DATA
+</button>
+
+<button class="action" onclick="sendCommand('STOP_LIVE')">
+STOP LIVE DATA
+</button>
+</div>
+
+<div class="card">
+<h3>Send Custom Command</h3>
+<input id="customCommand"
+placeholder="Enter command">
+
+<button class="connect" onclick="sendCustom()">
+SEND COMMAND
+</button>
+</div>
+
+<div class="card">
+<h3>CAN / Bluetooth Console</h3>
+<div id="console">SHREE-X DIAG Started...
+Waiting for Bluetooth connection...</div>
+
+<button class="action" onclick="clearConsole()">
+CLEAR LOG
+</button>
+</div>
+
+<p class="small" style="text-align:center">
+SHREE AUTO | Developed by Pareshbhai Thakor
+</p>
+
+<script>
+
+// Nordic UART BLE Service
+const SERVICE_UUID =
+'6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+
+const RX_UUID =
+'6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+
+const TX_UUID =
+'6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+let device = null;
+let server = null;
+let tx = null;
+let rx = null;
+
+const statusText =
+document.getElementById('status');
+
+const consoleBox =
+document.getElementById('console');
+
+function log(message){
+  consoleBox.textContent +=
+  '\n' + new Date().toLocaleTimeString()
+  + ' > ' + message;
+
+  consoleBox.scrollTop =
+  consoleBox.scrollHeight;
+}
+
+function setStatus(message,color){
+  statusText.textContent=message;
+  statusText.style.color=color;
+}
+
+async function connectBLE(){
+
+  try{
+
+    if(!navigator.bluetooth){
+      throw new Error(
+        'Web Bluetooth not supported. Use Android Chrome HTTPS.'
+      );
+    }
+
+    log('Searching for ESP32...');
+
+    device = await navigator.bluetooth.requestDevice({
+      filters:[{services:[SERVICE_UUID]}]
+    });
+
+    device.addEventListener(
+      'gattserverdisconnected',
+      onDisconnected
+    );
+
+    log('Device found: '+device.name);
+
+    server = await device.gatt.connect();
+
+    const service =
+      await server.getPrimaryService(SERVICE_UUID);
+
+    rx = await service.getCharacteristic(RX_UUID);
+    tx = await service.getCharacteristic(TX_UUID);
+
+    await tx.startNotifications();
+
+    tx.addEventListener(
+      'characteristicvaluechanged',
+      receiveData
+    );
+
+    document.getElementById('deviceName').textContent =
+      device.name || 'ESP32';
+
+    setStatus('CONNECTED','#16a34a');
+
+    log('Bluetooth connected successfully!');
+    log('Waiting for CAN data...');
+
+  }catch(error){
+
+    setStatus('CONNECTION FAILED','#dc3545');
+    log('ERROR: '+error.message);
+
+  }
+}
+
+async function sendCommand(command){
+
+  if(!rx){
+    log('Connect ESP32 first!');
+    return;
+  }
+
+  try{
+
+    const message =
+      JSON.stringify({cmd:command})+'\n';
+
+    const data =
+      new TextEncoder().encode(message);
+
+    await rx.writeValue(data);
+
+    log('TX: '+command);
+
+  }catch(error){
+    log('SEND ERROR: '+error.message);
+  }
+}
+
+function sendCustom(){
+
+  const command =
+    document.getElementById('customCommand').value.trim();
+
+  if(command){
+    sendCommand(command);
+  }
+}
+
+function receiveData(event){
+
+  const value = event.target.value;
+
+  const data =
+    new TextDecoder().decode(value);
+
+  log('RX: '+data);
+}
+
+function onDisconnected(){
+
+  rx=null;
+  tx=null;
+  server=null;
+
+  setStatus('DISCONNECTED','#dc3545');
+
+  document.getElementById('deviceName').textContent =
+    'No ESP32 connected';
+
+  log('Bluetooth disconnected.');
+}
+
+function disconnectBLE(){
+
+  if(device && device.gatt.connected){
+    device.gatt.disconnect();
+  }else{
+    log('Already disconnected.');
+  }
+
+}
+
+function clearConsole(){
+  consoleBox.textContent='Console cleared.';
+}
+
+</script>
+</body>
+</html>
