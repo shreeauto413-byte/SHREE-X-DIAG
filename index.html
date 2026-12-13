@@ -1,287 +1,564 @@
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SHREE-X DIAG</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SHREE-X Diag</title>
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;padding:15px;
-  background:#eef2f6;color:#172033;
-  font-family:Arial,sans-serif;
-}
-header{
-  background:#005bb5;color:white;
-  padding:18px;border-radius:12px;
-  text-align:center;
-}
-header h2{margin:0}
-.card{
-  background:white;padding:16px;
-  margin-top:15px;border-radius:12px;
-  box-shadow:0 2px 8px #0001;
-}
-button{
-  width:100%;padding:14px;
-  margin-top:10px;border:0;
-  border-radius:8px;font-size:15px;
-  font-weight:bold;cursor:pointer;
-}
-.connect{background:#0878dc;color:white}
-.disconnect{background:#dc3545;color:white}
-.action{background:#e7edf5;color:#172033}
-input{
-  width:100%;padding:13px;
-  border:1px solid #bbb;border-radius:8px;
-  margin-top:10px;font-size:15px;
-}
-#status{font-weight:bold;color:#d97706}
-#console{
-  height:240px;overflow:auto;
-  background:#101820;color:#4ade80;
-  padding:12px;border-radius:8px;
-  font:12px monospace;white-space:pre-wrap;
-}
-.small{font-size:12px;color:#64748b}
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: #ffffff; color: #111827; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Top Blue Header */
+  .topbar {
+    background: radial-gradient(circle at 20% 25%, #1d8cf8 0%, #0066cc 48%, #004799 100%);
+    color: #ffffff;
+    padding: 10px 14px 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    z-index: 20;
+    min-height: 62px;
+  }
+  .hdr-left { width: 44px; display: flex; align-items: center; justify-content: flex-start; cursor: pointer; font-size: 28px; font-weight: 300; line-height: 1; }
+  .hdr-center { flex: 1; text-align: center; }
+  .hdr-title { font-size: 17px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+  .hdr-sub { font-size: 11px; font-weight: 700; opacity: 0.95; margin-top: 3px; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hdr-right { width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none; }
+  .hamburger { font-size: 26px; font-weight: 700; line-height: 1; }
+  .pwr-icon { font-size: 20px; line-height: 1; font-weight: 800; }
+  .pwr-label { font-size: 9px; font-weight: 800; letter-spacing: 0.4px; margin-top: 2px; }
+
+  /* Drawer */
+  .drawer-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50; }
+  .drawer { position: fixed; top: 0; right: -270px; width: 260px; height: 100%; background: #ffffff; z-index: 60; transition: 0.22s ease; display: flex; flex-direction: column; justify-content: space-between; box-shadow: -4px 0 14px rgba(0,0,0,0.2); }
+  .drawer.open { right: 0; }
+  .drawer-head { background: #0056b3; color: #fff; padding: 18px 16px; }
+  .drawer-item { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; font-size: 13px; font-weight: 700; color: #1e293b; cursor: pointer; }
+  .drawer-foot { padding: 12px 16px; background: #f8fafc; border-top: 1px solid #e5e7eb; font-size: 11px; color: #475569; }
+
+  /* Screen Area */
+  .screen { display: none; flex: 1; overflow-y: auto; padding: 24px 18px 84px 18px; flex-direction: column; background: #ffffff; }
+  .screen.active { display: flex; }
+
+  /* VIN Screen */
+  .vin-heading { text-align: center; font-size: 20px; font-weight: 800; color: #111827; line-height: 1.3; letter-spacing: 0.3px; margin: 18px auto 26px auto; max-width: 310px; }
+  .vin-box { width: 100%; height: 48px; border: 1.5px solid #e5e7eb; border-radius: 6px; padding: 0 14px; font-size: 15px; font-weight: 800; color: #111827; background: #ffffff; letter-spacing: 1px; outline: none; margin-bottom: 22px; }
+  .vin-box::placeholder { color: #9ca3af; font-weight: 700; letter-spacing: 0.4px; }
+  .vin-box.empty-style { background: #efefef; border-color: #e5e7eb; }
+
+  .btn-blue { width: 100%; height: 48px; border: none; border-radius: 7px; background: linear-gradient(180deg, #1682eb 0%, #005bb5 100%); color: #ffffff; font-size: 15px; font-weight: 800; letter-spacing: 0.6px; cursor: pointer; box-shadow: 0 2px 5px rgba(0, 91, 181, 0.25); }
+  .btn-grey { width: 100%; height: 48px; border: none; border-radius: 7px; background: linear-gradient(180deg, #8e8e8e 0%, #686868 100%); color: #ffffff; font-size: 15px; font-weight: 800; letter-spacing: 0.6px; cursor: pointer; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15); }
+  .or-divider { text-align: center; font-size: 14px; font-weight: 700; color: #1f2937; margin: 18px 0; }
+
+  /* Controllers Grid */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .ecu-card {
+    background: #ffffff;
+    border: 1.5px solid #f1f5f9;
+    border-radius: 14px;
+    padding: 18px 10px;
+    min-height: 154px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.07);
+  }
+  .ecu-card.active-ecu { border: 2px solid #22c55e; }
+  .ecu-up-badge {
+    display: none;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #22c55e;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 900;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .ecu-card.active-ecu .ecu-up-badge { display: flex; }
+
+  .ic-wrap { position: relative; width: 104px; height: 104px; display: flex; align-items: center; justify-content: center; }
+  .ic-pins-top, .ic-pins-bot { position: absolute; left: 16px; right: 16px; height: 10px; display: flex; justify-content: space-between; }
+  .ic-pins-top { top: 0; }
+  .ic-pins-bot { bottom: 0; }
+  .ic-pins-top span, .ic-pins-bot span { width: 6px; height: 10px; background: #9ca3af; border-radius: 1px; }
+  .ic-pins-left, .ic-pins-right { position: absolute; top: 16px; bottom: 16px; width: 10px; display: flex; flex-direction: column; justify-content: space-between; }
+  .ic-pins-left { left: 0; }
+  .ic-pins-right { right: 0; }
+  .ic-pins-left span, .ic-pins-right span { width: 10px; height: 6px; background: #9ca3af; border-radius: 1px; }
+  .ic-body {
+    width: 84px;
+    height: 84px;
+    background: #9ca3af;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6px;
+    color: #111827;
+    font-weight: 800;
+    font-size: 12px;
+    line-height: 1.15;
+    word-break: break-word;
+    z-index: 2;
+  }
+
+  /* Operations Grid */
+  .op-card {
+    background: #ffffff;
+    border: 1px solid #f1f5f9;
+    border-radius: 14px;
+    padding: 18px 10px;
+    min-height: 144px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.07);
+  }
+  .op-card.disabled-op { background: #ececec; box-shadow: none; opacity: 0.75; }
+  .op-icon { font-size: 38px; line-height: 1.1; margin-bottom: 10px; }
+  .op-text { font-size: 14px; font-weight: 800; color: #111827; line-height: 1.25; text-transform: uppercase; }
+  .op-card.disabled-op .op-text { color: #525252; }
+
+  /* Write Parameters (MCU) */
+  .sub-ecu-title { text-align: center; font-size: 17px; font-weight: 800; color: #111827; margin-bottom: 18px; text-transform: uppercase; }
+  .wp-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 4px; margin-bottom: 10px; }
+  .wp-label { font-size: 15px; font-weight: 700; color: #9ca3af; margin-bottom: 4px; }
+  .wp-val { font-size: 16px; font-weight: 800; color: #111827; }
+  .wp-edit { color: #22c55e; font-size: 20px; font-weight: 800; cursor: pointer; padding: 6px; }
+  .bottom-cta-wrap { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px; background: #ffffff; border-top: 1px solid #f1f5f9; z-index: 15; }
+  .btn-scan-again { width: 100%; height: 48px; border: none; border-radius: 7px; background: linear-gradient(180deg, #1682eb 0%, #005bb5 100%); color: #ffffff; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+  /* Simple Panel for Logs / DTC / Live */
+  .info-box { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; background: #f8fafc; font-family: monospace; font-size: 11px; white-space: pre-wrap; max-height: 220px; overflow-y: auto; margin-top: 12px; }
 </style>
 </head>
-
 <body>
 
-<header>
-<h2>⚡ SHREE-X DIAG</h2>
-<p>SHREE AUTO | EV Diagnostic Tool</p>
-</header>
-
-<div class="card">
-<h3>Bluetooth Connection</h3>
-<p>Status: <span id="status">Disconnected</span></p>
-<p id="deviceName" class="small">No ESP32 connected</p>
-
-<button class="connect" onclick="connectBLE()">
-🔵 CONNECT BLUETOOTH
-</button>
-
-<button class="disconnect" onclick="disconnectBLE()">
-DISCONNECT
-</button>
+<div class="topbar">
+  <div class="hdr-left" id="hdrBack" onclick="goBack()">&#8249;</div>
+  <div class="hdr-center">
+    <div class="hdr-title" id="hdrTitle">READ VIN</div>
+    <div class="hdr-sub" id="hdrSub">3/11/2026 &middot; 0.90.1</div>
+  </div>
+  <div class="hdr-right" id="hdrRight" onclick="onHeaderRightClick()">
+    <span class="hamburger" id="menuIcon">&#9776;</span>
+    <span class="pwr-icon" id="pwrIcon" style="display:none;">&#9211;</span>
+    <span class="pwr-label" id="pwrLabel" style="display:none;">DISCONNECT</span>
+  </div>
 </div>
 
-<div class="card">
-<h3>CAN Diagnostic</h3>
-
-<button class="action" onclick="sendCommand('PING')">
-TEST CONNECTION
-</button>
-
-<button class="action" onclick="sendCommand('READ_VIN')">
-READ VIN
-</button>
-
-<button class="action" onclick="sendCommand('READ_DTC')">
-SCAN ERROR CODES
-</button>
-
-<button class="action" onclick="sendCommand('READ_LIVE')">
-READ LIVE DATA
-</button>
-
-<button class="action" onclick="sendCommand('STOP_LIVE')">
-STOP LIVE DATA
-</button>
+<div class="drawer-bg" id="drawerBg" onclick="toggleDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div>
+    <div class="drawer-head">
+      <div style="font-size:16px;font-weight:800;">SHREE-X DIAG</div>
+      <div style="font-size:11px;opacity:0.9;margin-top:2px;" id="bleStateLabel">BLE: Not Connected</div>
+    </div>
+    <div class="drawer-item" onclick="connectBle(); toggleDrawer();">Connect BLE (SHREE-X DIAG)</div>
+    <div class="drawer-item" onclick="triggerReadVin(); toggleDrawer();">Read VIN (22 F1 90)</div>
+    <div class="drawer-item" onclick="openScreen('scr-controllers'); toggleDrawer();">Controllers (8 ECUs)</div>
+    <div class="drawer-item" onclick="openScreen('scr-console'); toggleDrawer();">CAN Raw Log / Command</div>
+  </div>
+  <div class="drawer-foot">SHREE AUTO &middot; EV Diagnostic Suite</div>
 </div>
 
-<div class="card">
-<h3>Send Custom Command</h3>
-<input id="customCommand"
-placeholder="Enter command">
-
-<button class="connect" onclick="sendCustom()">
-SEND COMMAND
-</button>
+<!-- SCREEN 1: READ VIN -->
+<div class="screen active" id="scr-vin">
+  <div class="vin-heading">READ VEHICLE IDENTIFICATION NUMBER</div>
+  <input type="text" class="vin-box empty-style" id="vinInput" maxlength="17" placeholder="VIN No" oninput="onVinManualInput()">
+  <button class="btn-blue" id="vinPrimaryBtn" onclick="onVinPrimaryClick()">READ FROM VEHICLE</button>
+  <div class="or-divider">OR</div>
+  <button class="btn-grey" id="vinSecondaryBtn" onclick="onVinSecondaryClick()">ENTER VIN NUMBER</button>
+  <div class="info-box" id="vinMiniLog" style="display:none;"></div>
 </div>
 
-<div class="card">
-<h3>CAN / Bluetooth Console</h3>
-<div id="console">SHREE-X DIAG Started...
-Waiting for Bluetooth connection...</div>
-
-<button class="action" onclick="clearConsole()">
-CLEAR LOG
-</button>
+<!-- SCREEN 2: CONTROLLERS (8 ECUs) -->
+<div class="screen" id="scr-controllers">
+  <div class="grid-2">
+    <div class="ecu-card" id="ecu-EHL" onclick="selectController('EHL')">
+      <span class="ecu-up-badge">&#8593;</span>
+      <div class="ic-wrap"><div class="ic-pins-top"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-bot"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-left"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-right"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-body">EHL</div></div>
+    </div>
+    <div class="ecu-card" id="ecu-CHG" onclick="selectController('CHG')">
+      <span class="ecu-up-badge">&#8593;</span>
+      <div class="ic-wrap"><div class="ic-pins-top"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-bot"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-left"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-right"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-body">CHG</div></div>
+    </div>
+    <div class="ecu-card active-ecu" id="ecu-VCU" onclick="selectController('VCU')">
+      <span class="ecu-up-badge">&#8593;</span>
+      <div class="ic-wrap"><div class="ic-pins-top"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-bot"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-left"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-right"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-body">VCU</div></div>
+    </div>
+    <div class="ecu-card active-ecu" id="ecu-MCU" onclick="selectController('MCU')">
+      <span class="ecu-up-badge">&#8593;</span>
+      <div class="ic-wrap"><div class="ic-pins-top"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-bot"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-left"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-right"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-body">MCU</div></div>
+    </div>
+    <div class="ecu-card active-ecu" id="ecu-ICL" onclick="selectController('ICL')">
+      <span class="ecu-up-badge">&#8593;</span>
+      <div class="ic-wrap"><div class="ic-pins-top"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-bot"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-left"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-right"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-body">ICL</div></div>
+    </div>
+    <div class="ecu-card active-ecu" id="ecu-BMS_EVE_GL27" onclick="selectController('BMS_EVE_GL27')">
+      <span class="ecu-up-badge">&#8593;</span>
+      <div class="ic-wrap"><div class="ic-pins-top"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-bot"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-left"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-right"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-body">BMS_EVE_<br>GL27</div></div>
+    </div>
+    <div class="ecu-card active-ecu" id="ecu-TEL" onclick="selectController('TEL')">
+      <span class="ecu-up-badge">&#8593;</span>
+      <div class="ic-wrap"><div class="ic-pins-top"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-bot"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-left"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-right"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-body">TEL</div></div>
+    </div>
+    <div class="ecu-card" id="ecu-BMS_BAK_GL12" onclick="selectController('BMS_BAK_GL12')">
+      <span class="ecu-up-badge">&#8593;</span>
+      <div class="ic-wrap"><div class="ic-pins-top"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-bot"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-left"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-pins-right"><span></span><span></span><span></span><span></span><span></span></div><div class="ic-body">BMS_B<br>AK_GL1<br>2</div></div>
+    </div>
+  </div>
 </div>
 
-<p class="small" style="text-align:center">
-SHREE AUTO | Developed by Pareshbhai Thakor
-</p>
+<!-- SCREEN 3: OPERATIONS -->
+<div class="screen" id="scr-operations">
+  <div class="grid-2">
+    <div class="op-card" onclick="runOperation('ERROR_CODES')">
+      <div class="op-icon">&#9888;&#65039;</div>
+      <div class="op-text">ERROR CODES</div>
+    </div>
+    <div class="op-card" onclick="runOperation('READ_PARAMETERS')">
+      <div class="op-icon" style="color:#3730a3;">&#128065;</div>
+      <div class="op-text">READ<br>PARAMETERS</div>
+    </div>
+    <div class="op-card" onclick="openScreen('scr-write-params')">
+      <div class="op-icon" style="color:#a16207;">&#128196;&#9888;</div>
+      <div class="op-text">WRITE<br>PARAMETERS</div>
+    </div>
+    <div class="op-card" onclick="runOperation('RE_PROGRAM')">
+      <div class="op-icon" style="color:#312e81;">&gt;_</div>
+      <div class="op-text">RE-PROGRAM</div>
+    </div>
+    <div class="op-card disabled-op">
+      <div class="op-icon" style="color:#9ca3af;">&#128187;</div>
+      <div class="op-text">UPDATE BOOT</div>
+    </div>
+    <div class="op-card" onclick="openScreen('scr-special-fn')">
+      <div class="op-icon" style="color:#4338ca;">&#9201;</div>
+      <div class="op-text">SPECIAL<br>FUNCTIONS</div>
+    </div>
+    <div class="op-card disabled-op">
+      <div class="op-icon" style="color:#9ca3af;">&#9201;</div>
+      <div class="op-text">ACTUATOR<br>ROUTINES</div>
+    </div>
+    <div class="op-card disabled-op">
+      <div class="op-icon" style="color:#9ca3af;">&#128200;</div>
+      <div class="op-text">ANALYTICS</div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 4: WRITE PARAMETERS (MCU) -->
+<div class="screen" id="scr-write-params">
+  <div class="sub-ecu-title" id="wpEcuTitle">MCU</div>
+  <div class="wp-row">
+    <div>
+      <div class="wp-label">Motor_Type_Identification</div>
+      <div class="wp-val" id="wpMotorType">HRE</div>
+    </div>
+    <span class="wp-edit" onclick="editWriteParam('Motor_Type_Identification', 'wpMotorType')">&#9998;</span>
+  </div>
+  <div class="wp-row">
+    <div>
+      <div class="wp-label">MCU_WriteOffset</div>
+      <div class="wp-val" id="wpOffset">64724.00</div>
+    </div>
+    <span class="wp-edit" onclick="editWriteParam('MCU_WriteOffset', 'wpOffset')">&#9998;</span>
+  </div>
+  <div class="wp-row">
+    <div>
+      <div class="wp-label">MCU_OffsetLearn_Trigger</div>
+      <div class="wp-val" id="wpLearn">NOT TRIGGERED (W)</div>
+    </div>
+    <span class="wp-edit" onclick="editWriteParam('MCU_OffsetLearn_Trigger', 'wpLearn')">&#9998;</span>
+  </div>
+  <div class="bottom-cta-wrap">
+    <button class="btn-scan-again" onclick="sendBle('READ_LIVE')">&#128260; Scan Again</button>
+  </div>
+</div>
+
+<!-- SCREEN 5: SPECIAL FUNCTION (VCU) -->
+<div class="screen" id="scr-special-fn">
+  <div class="sub-ecu-title" id="sfEcuTitle">VCU</div>
+  <div class="grid-2">
+    <div class="op-card" onclick="writeVinFromSpecial()">
+      <div class="op-icon" style="color:#a16207;">&#128196;&#9888;</div>
+      <div class="op-text">WRITE<br>VIN</div>
+    </div>
+    <div class="op-card" onclick="openScreen('scr-console')">
+      <div class="op-icon" style="color:#a16207;">&#128196;&#8595;</div>
+      <div class="op-text">OFFLINE<br>ANALYTIC</div>
+    </div>
+    <div class="op-card" onclick="sendBle('READ_DTC')">
+      <div class="op-icon" style="color:#a16207;">&#128196;&#9888;</div>
+      <div class="op-text">WRITE<br>BIN</div>
+    </div>
+    <div class="op-card disabled-op">
+      <div class="op-icon" style="color:#9ca3af;">&#128196;&#9888;</div>
+      <div class="op-text">WRITE<br>Motor Type</div>
+    </div>
+    <div class="op-card disabled-op">
+      <div class="op-icon" style="color:#9ca3af;">&#128196;&#9888;</div>
+      <div class="op-text">VEHICLE<br>CONNECTIVITY<br>STATUS</div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 6: RAW CAN / BLE LOG -->
+<div class="screen" id="scr-console">
+  <div class="sub-ecu-title">CAN / BLE LOG</div>
+  <div style="display:flex;gap:8px;margin-bottom:10px;">
+    <input type="text" id="rawCmdBox" class="vin-box" style="margin:0;height:40px;font-size:12px;" placeholder="SEND:7D2:03 22 F1 90 00 00 00 00">
+    <button class="btn-blue" style="width:92px;height:40px;font-size:12px;" onclick="sendRawBox()">SEND</button>
+  </div>
+  <div class="info-box" id="logBox" style="max-height:360px;"></div>
+</div>
 
 <script>
+const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+const TX_UUID      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 
-// Nordic UART BLE Service
-const SERVICE_UUID =
-'6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+let bleDevice = null, bleRx = null, bleTx = null, rxBuf = "";
+let navStack = ["scr-vin"];
+let currentVin = "";
+let vinReadyToProceed = false;
+let selectedEcu = "VCU";
 
-const RX_UUID =
-'6e400002-b5a3-f393-e0a9-e50e24dcca9e';
-
-const TX_UUID =
-'6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-
-let device = null;
-let server = null;
-let tx = null;
-let rx = null;
-
-const statusText =
-document.getElementById('status');
-
-const consoleBox =
-document.getElementById('console');
-
-function log(message){
-  consoleBox.textContent +=
-  '\n' + new Date().toLocaleTimeString()
-  + ' > ' + message;
-
-  consoleBox.scrollTop =
-  consoleBox.scrollHeight;
+function formatTopDate() {
+  const d = new Date();
+  return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
 }
 
-function setStatus(message,color){
-  statusText.textContent=message;
-  statusText.style.color=color;
+function refreshHeader(title) {
+  document.getElementById("hdrTitle").innerText = title;
+  const sub = currentVin.length === 17
+    ? `${formatTopDate()} \u00B7 0.90.1 \u00B7 ${currentVin}`
+    : `${formatTopDate()} \u00B7 0.90.1`;
+  document.getElementById("hdrSub").innerText = sub;
+
+  const isVin = (navStack[navStack.length - 1] === "scr-vin");
+  document.getElementById("menuIcon").style.display = isVin ? "block" : "none";
+  document.getElementById("pwrIcon").style.display = isVin ? "none" : "block";
+  document.getElementById("pwrLabel").style.display = isVin ? "none" : "block";
 }
 
-async function connectBLE(){
+function openScreen(id) {
+  if (navStack[navStack.length - 1] !== id) navStack.push(id);
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  const titles = {
+    "scr-vin": "READ VIN",
+    "scr-controllers": "CONTROLLERS",
+    "scr-operations": "OPERATIONS",
+    "scr-write-params": "WRITE PARAMETERS",
+    "scr-special-fn": "SPECIAL FUNCTION",
+    "scr-console": "CAN / BLE LOG"
+  };
+  refreshHeader(titles[id] || "READ VIN");
+}
 
-  try{
-
-    if(!navigator.bluetooth){
-      throw new Error(
-        'Web Bluetooth not supported. Use Android Chrome HTTPS.'
-      );
-    }
-
-    log('Searching for ESP32...');
-
-    device = await navigator.bluetooth.requestDevice({
-      filters:[{services:[SERVICE_UUID]}]
-    });
-
-    device.addEventListener(
-      'gattserverdisconnected',
-      onDisconnected
-    );
-
-    log('Device found: '+device.name);
-
-    server = await device.gatt.connect();
-
-    const service =
-      await server.getPrimaryService(SERVICE_UUID);
-
-    rx = await service.getCharacteristic(RX_UUID);
-    tx = await service.getCharacteristic(TX_UUID);
-
-    await tx.startNotifications();
-
-    tx.addEventListener(
-      'characteristicvaluechanged',
-      receiveData
-    );
-
-    document.getElementById('deviceName').textContent =
-      device.name || 'ESP32';
-
-    setStatus('CONNECTED','#16a34a');
-
-    log('Bluetooth connected successfully!');
-    log('Waiting for CAN data...');
-
-  }catch(error){
-
-    setStatus('CONNECTION FAILED','#dc3545');
-    log('ERROR: '+error.message);
-
+function goBack() {
+  if (navStack.length > 1) {
+    navStack.pop();
+    const prev = navStack[navStack.length - 1];
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(prev).classList.add("active");
+    const titles = {
+      "scr-vin": "READ VIN",
+      "scr-controllers": "CONTROLLERS",
+      "scr-operations": "OPERATIONS",
+      "scr-write-params": "WRITE PARAMETERS",
+      "scr-special-fn": "SPECIAL FUNCTION",
+      "scr-console": "CAN / BLE LOG"
+    };
+    refreshHeader(titles[prev] || "READ VIN");
   }
 }
 
-async function sendCommand(command){
+function onHeaderRightClick() {
+  if (navStack[navStack.length - 1] === "scr-vin") {
+    toggleDrawer();
+  } else {
+    disconnectBle();
+    navStack = ["scr-vin"];
+    openScreen("scr-vin");
+  }
+}
 
-  if(!rx){
-    log('Connect ESP32 first!');
+function toggleDrawer() {
+  const d = document.getElementById("drawer");
+  const bg = document.getElementById("drawerBg");
+  const open = d.classList.contains("open");
+  d.classList.toggle("open");
+  bg.style.display = open ? "none" : "block";
+}
+
+function applyVinValue(v) {
+  const clean = (v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17);
+  currentVin = clean;
+  const inp = document.getElementById("vinInput");
+  inp.value = clean;
+  if (clean.length === 17) {
+    inp.classList.remove("empty-style");
+    document.getElementById("vinPrimaryBtn").innerText = "PROCEED";
+    document.getElementById("vinSecondaryBtn").innerText = "SCAN VIN";
+    vinReadyToProceed = true;
+  } else {
+    inp.classList.add("empty-style");
+    document.getElementById("vinPrimaryBtn").innerText = "READ FROM VEHICLE";
+    document.getElementById("vinSecondaryBtn").innerText = "ENTER VIN NUMBER";
+    vinReadyToProceed = false;
+  }
+  refreshHeader(document.getElementById("hdrTitle").innerText);
+}
+
+function onVinManualInput() {
+  applyVinValue(document.getElementById("vinInput").value);
+}
+
+function onVinPrimaryClick() {
+  if (vinReadyToProceed && currentVin.length === 17) {
+    openScreen("scr-controllers");
+  } else {
+    triggerReadVin();
+  }
+}
+
+function onVinSecondaryClick() {
+  const inp = document.getElementById("vinInput");
+  inp.classList.remove("empty-style");
+  inp.focus();
+}
+
+async function triggerReadVin() {
+  if (!bleRx) {
+    await connectBle();
+  }
+  await sendBle("READ_VIN");
+}
+
+function selectController(name) {
+  selectedEcu = name;
+  document.getElementById("wpEcuTitle").innerText = name;
+  document.getElementById("sfEcuTitle").innerText = name;
+  openScreen("scr-operations");
+}
+
+async function runOperation(op) {
+  if (op === "ERROR_CODES") await sendBle("READ_DTC");
+  else if (op === "READ_PARAMETERS") await sendBle("READ_LIVE");
+  else if (op === "RE_PROGRAM") openScreen("scr-console");
+}
+
+function editWriteParam(label, targetId) {
+  const val = prompt("New value for " + label + ":", document.getElementById(targetId).innerText);
+  if (val !== null && val.trim() !== "") {
+    document.getElementById(targetId).innerText = val.trim();
+    sendBle("WRITE:" + label + ":" + val.trim());
+  }
+}
+
+function writeVinFromSpecial() {
+  const v = prompt("Enter 17-char VIN to write:", currentVin || "MD2B35308SAL26886");
+  if (v && v.trim().length === 17) {
+    applyVinValue(v.trim());
+    sendBle("WRITE_VIN:" + v.trim().toUpperCase());
+  }
+}
+
+function appendLog(txt) {
+  const box = document.getElementById("logBox");
+  box.innerText += txt + "\n";
+  box.scrollTop = box.scrollHeight;
+}
+
+async function connectBle() {
+  if (!navigator.bluetooth) {
+    alert("Web Bluetooth ke liye Google Chrome use karein.");
     return;
   }
-
-  try{
-
-    const message =
-      JSON.stringify({cmd:command})+'\n';
-
-    const data =
-      new TextEncoder().encode(message);
-
-    await rx.writeValue(data);
-
-    log('TX: '+command);
-
-  }catch(error){
-    log('SEND ERROR: '+error.message);
+  try {
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters: [{ name: "SHREE-X DIAG" }],
+      optionalServices: [SERVICE_UUID]
+    });
+    bleDevice.addEventListener("gattserverdisconnected", () => {
+      bleRx = null; bleTx = null;
+      document.getElementById("bleStateLabel").innerText = "BLE: Disconnected";
+    });
+    const server = await bleDevice.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    bleRx = await service.getCharacteristic(RX_UUID);
+    bleTx = await service.getCharacteristic(TX_UUID);
+    await bleTx.startNotifications();
+    bleTx.addEventListener("characteristicvaluechanged", handleNotify);
+    document.getElementById("bleStateLabel").innerText = "BLE: Connected";
+    appendLog("[BLE] Connected to SHREE-X DIAG");
+  } catch (e) {
+    appendLog("[BLE ERR] " + e.message);
   }
 }
 
-function sendCustom(){
-
-  const command =
-    document.getElementById('customCommand').value.trim();
-
-  if(command){
-    sendCommand(command);
+function disconnectBle() {
+  if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+    bleDevice.gatt.disconnect();
   }
 }
 
-function receiveData(event){
-
-  const value = event.target.value;
-
-  const data =
-    new TextDecoder().decode(value);
-
-  log('RX: '+data);
-}
-
-function onDisconnected(){
-
-  rx=null;
-  tx=null;
-  server=null;
-
-  setStatus('DISCONNECTED','#dc3545');
-
-  document.getElementById('deviceName').textContent =
-    'No ESP32 connected';
-
-  log('Bluetooth disconnected.');
-}
-
-function disconnectBLE(){
-
-  if(device && device.gatt.connected){
-    device.gatt.disconnect();
-  }else{
-    log('Already disconnected.');
+function handleNotify(ev) {
+  const dec = new TextDecoder();
+  rxBuf += dec.decode(ev.target.value, { stream: true });
+  let idx;
+  while ((idx = rxBuf.indexOf("\n")) >= 0) {
+    const line = rxBuf.slice(0, idx).trim();
+    rxBuf = rxBuf.slice(idx + 1);
+    if (!line) continue;
+    appendLog("[RX] " + line);
+    if (line.startsWith("VIN:")) {
+      applyVinValue(line.slice(4).trim());
+    } else if (line.startsWith("{")) {
+      try {
+        const obj = JSON.parse(line);
+        if (obj.logs) appendLog(obj.logs.trim());
+        if (obj.vin && obj.vin.length >= 17) applyVinValue(obj.vin);
+      } catch (_) {}
+    }
   }
-
 }
 
-function clearConsole(){
-  consoleBox.textContent='Console cleared.';
+async function sendBle(cmd) {
+  appendLog("[TX] " + cmd);
+  if (!bleRx) {
+    appendLog("[WARN] BLE not connected");
+    return;
+  }
+  const enc = new TextEncoder();
+  const data = enc.encode(cmd + "\n");
+  for (let i = 0; i < data.length; i += 20) {
+    await bleRx.writeValueWithoutResponse(data.slice(i, i + 20));
+  }
 }
 
+function sendRawBox() {
+  const c = document.getElementById("rawCmdBox").value.trim();
+  if (c) sendBle(c);
+}
+
+refreshHeader("READ VIN");
 </script>
 </body>
 </html>
